@@ -114,7 +114,7 @@ const url=s=>{s=String(s||'').trim();if(!s)return'';if(!/^[a-z]+:/i.test(s))s='h
 const p2=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),today=()=>iso(new Date());
 const day=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)},W='일월화수목금토';
 const long=s=>{const d=day(s);return`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${W[d.getDay()]})`},short=s=>{const d=day(s);return`${d.getMonth()+1}/${d.getDate()} (${W[d.getDay()]})`};
-const isDone=s=>!!s.date&&s.date<today();
+const isDone=s=>s.date?s.date<today():!!s.posted,when=s=>s.date||s.posted||'';
 const lk=(u,t,on)=>url(u)?`<a class="btn ${on?'on':''}" href="${esc(url(u))}" target="_blank" rel="noopener">${on?'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 .8v10.400L11 6z"/></svg>':''}${t}</a>`:'';
 const byDate=(a,b)=>(a.date||'9').localeCompare(b.date||'9');
 
@@ -137,10 +137,10 @@ function schedule(){
   const t=[];if(sun)t.push(er?'오전 11:00 연습':'오전 11:30 연습');sp.forEach(s=>t.push(s.title));ev.forEach(e=>t.push((e.time?e.time+' ':'')+e.title));bs.forEach(b=>t.push(b.name+' 생일'));
   if(t.length)rows.push(`<li><time>${short(k)}</time><div>${t.map(esc).join('<br>')}</div></li>`)}
  $('cal').innerHTML=h;$('ag').innerHTML=rows.join('')}
-function song(s){return`<div class="song"><div class="ti"><h3>${esc(s.title)}${s.sample?'<span class="tag">예시</span>':''}</h3><p class="note">${s.date?long(s.date):'날짜 미정'}</p></div><div class="bt">${isDone(s)?lk(s.video,'영상',1):''}${lk(s.youtube,'연습',!isDone(s))}${lk(s.score,'악보')}</div></div>`}
+function song(s){return`<div class="song"><div class="ti"><h3>${esc(s.title)}${s.sample?'<span class="tag">예시</span>':''}</h3><p class="note">${s.date?long(s.date):s.posted?'영상 올린 날 '+long(s.posted).replace(/ \(.*/,''):'날짜 미정'}</p></div><div class="bt">${isDone(s)?lk(s.video,'영상',1):''}${lk(s.youtube,'연습',!isDone(s))}${lk(s.score,'악보')}</div></div>`}
 function practice(){const q=$('q').value.trim().toLowerCase(),a=DATA.songs.filter(s=>s.title.toLowerCase().includes(q)).sort(byDate);$('q').hidden=DATA.songs.length<7;
  const none=`<p class="note">${q?'검색 결과가 없습니다.':'아직 등록된 곡이 없습니다.'}</p>`;
- $('todo').innerHTML=a.filter(s=>!isDone(s)).map(song).join('')||none;$('done').innerHTML=a.filter(isDone).sort((x,y)=>y.date.localeCompare(x.date)).map(song).join('')||none}
+ $('todo').innerHTML=a.filter(s=>!isDone(s)).map(song).join('')||none;$('done').innerHTML=a.filter(isDone).sort((x,y)=>when(y).localeCompare(when(x))).map(song).join('')||none}
 const inp=(k,l,v,t='text')=>`<label>${l}<input id="f-${k.replace(/\./g,'-')}" data-k="${k}" type="${t}" value="${esc(v)}"></label>`;
 function admin(){
  $('form').innerHTML=`<h1>관리</h1><section><h2>리더십</h2><label>한 줄에 직책과 이름을 띄어 적어 주세요. 예: 지휘자 홍길동<textarea id="f-lead" data-lead="1">${esc((D.leaders||[]).map(l=>l.role+' '+l.name).join('\n'))}</textarea></label></section><section><h2>성가대원</h2><p class="note">한 줄에 한 명씩 적어 주세요. 첫 줄이 파트장입니다.</p><div class="two">${D.parts.map((p,i)=>`<label>${esc(p.name)}<textarea id="f-p${i}" data-p="${i}">${esc(p.people.join('\n'))}</textarea></label>`).join('')}</div></section>
