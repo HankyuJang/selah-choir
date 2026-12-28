@@ -25,8 +25,8 @@ main{outline:0!important;flex:1;overflow-y:auto}
 #home{background:#09090b;color:#fff;overflow-x:hidden}
 #home>div{min-height:100%;position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:46vh 24px 118px}
 .ph{position:absolute;inset:0 0 auto;height:74vh;overflow:hidden}
-.ph img{display:block;height:100%;width:auto;min-width:100%;max-width:none;object-fit:cover;object-position:50% 30%;transform:translateX(calc((100vw - 100%)/2));animation:pan 20s cubic-bezier(.45,0,.55,1) 1}
-@keyframes pan{0%,4%{transform:translateX(0)}66%{transform:translateX(calc(100vw - 100%))}100%{transform:translateX(calc((100vw - 100%)/2))}}
+.ph img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+#pan{position:absolute;inset:0;width:100%;height:100%}
 .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(#09090b59,#09090b00 22%,#09090b00 42%,#09090bb8 74%,#09090b 98%)}
 #home>div>:not(.ph){position:relative;width:100%;max-width:760px;margin-inline:auto}
 #home h1{font-size:clamp(46px,14vw,84px);font-weight:750;letter-spacing:-.06em;line-height:1}
@@ -99,7 +99,7 @@ dialog h2{font-size:24px;margin-bottom:12px}dialog ol{margin:0 0 20px;padding-le
 </style></head><body class="wait">
 <div id="lock"><img src="logo.png" width="512" height="512" alt="Selah"><h1>셀라 성가대</h1><p>성가대 암호를 입력해 주세요.</p><form id="lf"><input id="code" type="text" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-label="성가대 암호"><button id="go">들어가기</button><p id="err" role="alert"></p></form></div>
 <div id="app"><div class="top" id="top" hidden><a href="#home">셀라 성가대</a><button id="adm" hidden>관리</button></div>
-<main id="home"><div><div class="ph"><img src="data:," width="2000" height="1095" alt="무대에서 악보를 들고 찬양하는 셀라 성가대"></div><h1>셀라 성가대</h1><blockquote>오, 나와 함께 여호와께 영광을 돌립시다. 우리 함께 그분의 이름을 높입시다.</blockquote><cite>시편 34:3, 우리말성경</cite></div></main>
+<main id="home"><div><div class="ph"><img src="data:," width="2000" height="1095" alt="무대에서 악보를 들고 찬양하는 셀라 성가대"><canvas id="pan" aria-hidden="true"></canvas></div><h1>셀라 성가대</h1><blockquote>오, 나와 함께 여호와께 영광을 돌립시다. 우리 함께 그분의 이름을 높입시다.</blockquote><cite>시편 34:3, 우리말성경</cite></div></main>
 <main id="members" hidden><div class="in"><h1>성가대원</h1><dl id="leaders"></dl><div id="parts"></div></div></main>
 <main id="schedule" hidden><div class="in"><h1>일정</h1><div class="next"><div id="nx"></div><p>주일 11:30, 특송있는 주일에는 11시 연습</p></div><div class="box"><div class="mon"><button class="btn" id="prev" aria-label="이전 달">‹</button><h2 id="mon"></h2><button class="btn" id="next" aria-label="다음 달">›</button></div><div class="cal" id="cal"></div></div><div id="gcal"></div><ul class="ag box" id="ag"></ul></div></main>
 <main id="practice" hidden><div class="in"><h1>찬양연습</h1><input id="q" type="search" placeholder="곡 제목 검색" aria-label="곡 제목 검색" hidden><div class="seg" id="seg"><button data-t="todo" aria-pressed="true">아직 안 한 곡</button><button data-t="done" aria-pressed="false">특송한 곡</button></div><div id="todo"></div><div id="done" hidden></div></div></main>
@@ -187,6 +187,16 @@ $('seg').onclick=e=>{const t=e.target.dataset.t;if(t)tab(t)};
 $('adm').onclick=()=>show('admin');
 $('prev').onclick=()=>{off--;schedule()};$('next').onclick=()=>{off++;schedule()};$('q').oninput=practice;
 members();schedule();practice();if(!DATA.songs.some(s=>!isDone(s))&&DATA.songs.length)tab('done');route();
+// 첫 화면 사진: 화면 크기의 캔버스에 보이는 부분만 그린다. 아래에는 늘 가운데가 보이는 사진이 깔려 있다.
+const pan=async()=>{const cv=$('pan'),im=document.querySelector('.ph img');if(matchMedia('(prefers-reduced-motion:reduce)').matches)return cv.remove();
+ try{await im.decode()}catch{if(!im.naturalWidth)return cv.remove()}
+ const c=cv.getContext('2d'),iw=im.naturalWidth,ih=im.naturalHeight,ez=x=>x<.5?2*x*x:1-(2-2*x)**2/2;let t=0,last=0;
+ const step=now=>{const w=cv.clientWidth,h=cv.clientHeight;t+=last&&w?Math.min(now-last,50)/1000:0;last=now;
+  if(t>=20)return cv.remove();
+  if(w){const d=Math.min(devicePixelRatio||1,2),W=Math.round(w*d),H=Math.round(h*d);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+   const k=Math.max(W/iw,H/ih),p=t<1?0:t<13?ez((t-1)/12):1-ez((t-13)/7)/2;
+   c.drawImage(im,-(iw*k-W)*p,(H-ih*k)*.3,iw*k,ih*k)}
+  requestAnimationFrame(step)};requestAnimationFrame(step)};pan();
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({D,dirty,off,openSong,seg,view:[...views,'admin'].find(v=>!$(v).hidden)}));
 hot?.ready?.(s=>{if(!s?.view)return;off=s.off||0;schedule();if(s.seg)tab(s.seg);if(s.dirty){D=s.D;dirty=true;openSong=s.openSong;msg='저장하지 않은 변경이 있습니다.'}show(s.view)});
