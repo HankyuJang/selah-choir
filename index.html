@@ -125,6 +125,7 @@ const lastSun=d=>d.getDay()===0&&new Date(d.getFullYear(),d.getMonth(),d.getDate
 const early=d=>{const k=iso(d),m=DATA.songs.filter(s=>!s.sample&&s.date.startsWith(k.slice(0,7)));return m.length?m.some(s=>s.date===k):lastSun(d)};
 const names=new Set([...DATA.parts.flatMap(p=>p.people),...(DATA.leaders||[]).map(l=>l.name)]);
 const bd=k=>(DATA.birthdays||[]).filter(b=>b.date===k.slice(5)&&names.has(b.name));
+const ampm=t=>{const[h,m]=t.split(':');return(h<12?'오전 ':'오후 ')+(h%12||12)+':'+m};
 function schedule(){
  const g=url(DATA.calUrl);$('gcal').innerHTML=g?lk(g,'구글 캘린더 열기'):'<p class="note">구글 캘린더 링크를 연결할 예정입니다.</p>';
  const n=new Date(),f=new Date(n.getFullYear(),n.getMonth()+off,1),y=f.getFullYear(),m=f.getMonth(),last=new Date(y,m+1,0).getDate();
@@ -135,7 +136,7 @@ function schedule(){
  let h=[...W].map(w=>`<div class="h">${w}</div>`).join('')+'<div></div>'.repeat(f.getDay()),rows=[];
  for(let d=1;d<=last;d++){const k=y+'-'+p2(m+1)+'-'+p2(d),sun=new Date(y,m,d).getDay()===0,er=sun&&early(new Date(y,m,d)),sp=DATA.songs.filter(s=>!s.sample&&s.date===k),ev=DATA.events.filter(e=>e.date===k),bs=bd(k);
   h+=`<div class="${sun?'sun':''} ${er?'sp':''} ${k===today()?'now':''}"><i>${d}</i>${sun?`<small>${er?'11:00':'11:30'}</small>`:''}${ev.length?'<small>●</small>':''}${bs.length?'<small class="bd">생일</small>':''}</div>`;
-  const t=[];if(sun)t.push(er?'오전 11:00 연습':'오전 11:30 연습');sp.forEach(s=>t.push(s.title));ev.forEach(e=>t.push((e.time?e.time+' ':'')+e.title));bs.forEach(b=>t.push(b.name+' 생일'));
+  const t=[];if(sun)t.push(er?'오전 11:00 연습':'오전 11:30 연습');sp.forEach(s=>t.push(s.title));ev.forEach(e=>t.push((e.time?ampm(e.time)+(e.end?'–'+ampm(e.end).replace(e.time<'12:00'===e.end<'12:00'?/^.. /:/^$/,''):'')+' ':'')+e.title));bs.forEach(b=>t.push(b.name+' 생일'));
   if(t.length)rows.push(`<li><time>${short(k)}</time><div>${t.map(esc).join('<br>')}</div></li>`)}
  $('cal').innerHTML=h;$('ag').innerHTML=rows.join('')}
 function song(s){return`<div class="song"><div class="ti"><h3>${esc(s.title)}${s.sample?'<span class="tag">예시</span>':''}</h3><p class="note">${s.date?long(s.date):s.posted?'영상 올린 날 '+long(s.posted).replace(/ \(.*/,''):'날짜 미정'}</p></div><div class="bt">${isDone(s)?lk(s.video,'영상',1):''}${lk(s.youtube,'연습',!isDone(s))}${lk(s.score,'악보')}</div>${s.parts?.length?`<ul class="pt">${s.parts.map(p=>`<li><span>${esc(p.title)}</span>${lk(p.youtube,'연습')}</li>`).join('')}</ul>`:''}</div>`}
@@ -147,7 +148,7 @@ function admin(){
  $('form').innerHTML=`<h1>관리</h1><section><h2>리더십</h2><label>한 줄에 직책과 이름을 띄어 적어 주세요. 예: 지휘자 홍길동<textarea id="f-lead" data-lead="1">${esc((D.leaders||[]).map(l=>l.role+' '+l.name).join('\n'))}</textarea></label></section><section><h2>성가대원</h2><p class="note">한 줄에 한 명씩 적어 주세요. 첫 줄이 파트장입니다.</p><div class="two">${D.parts.map((p,i)=>`<label>${esc(p.name)}<textarea id="f-p${i}" data-p="${i}">${esc(p.people.join('\n'))}</textarea></label>`).join('')}</div></section>
 <section><h2>생일</h2><label>한 줄에 이름과 월-일을 적어 주세요. 예: 홍길동 05-10<textarea id="f-bd" data-bd="1">${esc((D.birthdays||[]).map(b=>b.name+' '+b.date).join('\n'))}</textarea></label></section>
 <section><h2>찬양곡</h2><p class="note">날짜가 지나면 자동으로 ‘특송한 곡’으로 옮겨집니다.</p>${D.songs.map((s,i)=>`<details data-s="${i}" ${i===openSong?'open':''}><summary>${esc(s.title||'새 곡')}${s.sample?'<span class="tag">예시</span>':''}</summary>${inp(`songs.${i}.title`,'제목',s.title)}${inp(`songs.${i}.date`,'특송 날짜',s.date,'date')}${inp(`songs.${i}.youtube`,'유튜브 연습 링크',s.youtube)}${inp(`songs.${i}.score`,'악보 링크',s.score)}${inp(`songs.${i}.video`,'특송 링크',s.video)}<label>묶음 곡 (칸타타처럼 여러 곡일 때, 한 줄에 제목과 연습 링크)<textarea id="f-pt${i}" data-pt="${i}">${esc((s.parts||[]).map(p=>(p.title+' '+p.youtube).trim()).join('\n'))}</textarea></label><div class="row"><button class="btn" data-del="songs.${i}">이 곡 빼기</button></div></details>`).join('')}<button class="btn" data-add="songs">곡 추가</button></section>
-<section><h2>기타 일정</h2>${D.events.map((e,i)=>`<div class="two" style="margin-bottom:18px">${inp(`events.${i}.title`,'내용',e.title)}${inp(`events.${i}.date`,'날짜',e.date,'date')}${inp(`events.${i}.time`,'시간',e.time,'time')}<div class="row"><button class="btn" data-del="events.${i}">이 일정 빼기</button></div></div>`).join('')}<button class="btn" data-add="events">일정 추가</button></section>
+<section><h2>기타 일정</h2>${D.events.map((e,i)=>`<div class="two" style="margin-bottom:18px">${inp(`events.${i}.title`,'내용',e.title)}${inp(`events.${i}.date`,'날짜',e.date,'date')}${inp(`events.${i}.time`,'시작',e.time,'time')}${inp(`events.${i}.end`,'끝',e.end||'','time')}<div class="row"><button class="btn" data-del="events.${i}">이 일정 빼기</button></div></div>`).join('')}<button class="btn" data-add="events">일정 추가</button></section>
 <section><h2>구글 캘린더</h2>${inp('calUrl','캘린더 공유 링크',D.calUrl)}</section>
 <div class="save"><button class="btn on" id="save">저장</button><button class="btn" id="undo">변경 취소</button><span class="note" id="msg" role="status">${esc(msg)}</span></div>`}
 const say=t=>{msg=t;if($('msg'))$('msg').textContent=t};
